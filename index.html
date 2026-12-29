@@ -813,7 +813,7 @@ async function mainEng(){const model=await grab('lite'),{PoseLandmarker}=await l
 let boot=null;
 const useEng=e=>{cam.lm=e;cam.dev=e.dev;cam.size=e.size;cam.ms=0;cam.nf=0;cam.busy=0;e.np(heads())};
 function loadPose(){return boot||(boot=(async()=>{let e;try{e=await workerEng('lite','CPU')}catch(x){console.warn(x);e=await mainEng()}cam.base=e;useEng(e)})().catch(e=>{boot=null;throw e}))}
-async function upgrade(){if(NT.on||g.four||cam.up||!cam.base?.bg||load('gpu')==='0')return;cam.up=true;/* ภาพเกมกับตัวจับท่าต้องอยู่ในเวลาหนึ่งเฟรมด้วยกัน ไม่งั้นภาพกระตุกทุกครั้งที่อ่านกล้อง ชุดเล็กบนซีพียูไม่แย่งการ์ดจอ */const f=Q.ms||(Q.ms=gpuMs());if(f>9)return;try{const e=await workerEng('full','GPU');delete bytes.full;if(e.ms+f>14){e.close();store('gpu','0');return}useEng(e)}catch(x){console.warn(x)}}
+async function upgrade(){if(g.four||cam.up||!cam.base?.bg||load('gpu')==='0')return;cam.up=true;/* ภาพเกมกับตัวจับท่าต้องอยู่ในเวลาหนึ่งเฟรมด้วยกัน ไม่งั้นภาพกระตุกทุกครั้งที่อ่านกล้อง ชุดเล็กบนซีพียูไม่แย่งการ์ดจอ */const f=Q.ms||(Q.ms=gpuMs());if(f>9)return;try{/* เล่นออนไลน์ใช้ชุดเล็กบนการ์ดจอ ไม่ต้องโหลดเพิ่มอีก 9 MB ระหว่างแข่ง */const e=await workerEng(NT.on?'lite':'full','GPU');delete bytes.full;if(e.ms+f>14){e.close();store('gpu','0');return}useEng(e)}catch(x){console.warn(x)}}
 /* 4 คน: ตัวจับท่าหนึ่งตัวหาคนในภาพเต็มได้ไม่ครบ จึงแยกคนละตัว แต่ละตัวอ่านเฉพาะช่องของคนนั้น
    ตอนหาคนจะบังข้าง ๆ ไว้ไม่ให้ไปจับเพื่อน พอเจอแล้วเปิดกว้างให้เห็นแขนตอนเหวี่ยง */
 async function zoneEng(n){if((navigator.deviceMemory||8)<4)return null;const b=cam.base,own=b?.bg&&b.dev==='CPU'?[b]:[],ext=await Promise.all(Array.from({length:n-own.length},()=>workerEng('lite','CPU').catch(()=>null)));
@@ -1127,7 +1127,7 @@ function dprFor(){return Math.max(.6,Math.min(devicePixelRatio||1,2,Math.sqrt(2.
 /* การ์ดจอใช้กี่มิลลิวินาทีต่อภาพ วัดจากการวาดจริงแล้วรอจนเสร็จ */
 function gpuMs(){const gl=renderer.getContext(),b=new Uint8Array(4),a=[];for(let i=0;i<7;i++){const t=performance.now();renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);a.push(performance.now()-t)}return a.slice(3).sort((x,y)=>x-y)[1]}
 /* เครื่องที่วาดช้าเริ่มที่ความละเอียดต่ำลงเลย ไม่ต้องรอให้สะดุดก่อน */
-function gradeGpu(){if(!glOK||NT.on&&NT.N?.st!=='room'){setTimeout(gradeGpu,900);return}if(g.mode!=='menu'||document.hidden)return;const f=Q.ms=gpuMs();if(!load('q')&&f>13){Q.i=f>26?3:f>19?2:1;fit()}}
+function gradeGpu(){if(!glOK||NT.on&&NT.N?.st!=='room'){setTimeout(gradeGpu,900);return}if(busyN>0){setTimeout(gradeGpu,900);return}if(g.mode!=='menu'||document.hidden)return;const f=Q.ms=Math.min(Q.ms||99,gpuMs());if(f>13&&!gradeGpu.n){gradeGpu.n=1;setTimeout(gradeGpu,1200);return}/* วัดซ้ำก่อนลดความคมชัด เผื่อรอบแรกเครื่องกำลังยุ่ง */if(!load('q')&&f>13){Q.i=f>26?3:f>19?2:1;fit()}}
 function pace(dt){if(g.mode==='menu'||g.paused||g.ph==='over'||dt>.3||!$('setup').hidden){Q.ds.length=0;Q.skip=60;return}if(Q.skip>0){Q.skip--;return}if(Q.end)return;Q.ds.push(dt);if(Q.ds.length<100)return;
   const a=Q.ds.sort((x,y)=>x-y),lim=Math.max(a[20]*1.6,.0215),late=a.filter(x=>x>lim).length/a.length,avg=a.reduce((x,y)=>x+y,0)/a.length;Q.ds=[];const bad=late+Math.max(0,avg-.0175)*40;
   if(Q.was&&bad>Q.was*.85){if(Q.act==='px'){Q.i--;fit()}if(Q.miss){Q.end=true;return}Q.miss=true;Q.was=0;Q.skip=30;return}Q.was=0;if(bad<.12)return;
