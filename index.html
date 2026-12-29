@@ -517,7 +517,7 @@ const src=p=>new URL('src/'+p,location.href).href,mods={},loadMod=(k,id)=>mods[k
 /* ตัวละครแบบคนจริง: โหลดตามหลัง ระหว่างรอใช้แบบการ์ตูนไปก่อน โหลดไม่ได้ก็เล่นต่อแบบการ์ตูน */
 /* ไฟล์คนโหลดทีหลังได้: ระหว่างนั้นใช้ตัวการ์ตูน พอมาครบค่อยเปลี่ยนตอนที่ลูกยังไม่ถูกตี */
 let late=false;function swapIn(){late=false;const L=cast().filter(m=>m.def?.body&&!m.hu);for(const m of L)m.wear(m.def);if(L.length){rp.n=0;warmed='';warm()}}
-function bodyOf(d){if(!d.human||d.body!==undefined)return d.bodyP;d.body=null;return d.bodyP=busy(Promise.all([import(src('human.js')),import(src('people/'+d.human+'.js'))])).then(async([h,p])=>{const b=await h.unpack(p.default);b.mod=h;d.body=b;const menu=g.mode==='menu';if(menu||g.ph==='serve'&&g.n<g.at)swapIn();else late=true;if(d.face)return;delete pics[d.id];if(!menu)return;if(M.d.includes(d))card();if($('pGrid').children.length&&!$('pick').hidden)pickOpen(PK.tab).catch(()=>{})}).catch(e=>{d.body=undefined;console.warn(e)})}
+function bodyOf(d){if(!d.human||d.body!==undefined)return d.bodyP;d.body=null;return d.bodyP=busy(Promise.all([import(src('human.js')),import(src('people/'+d.human+'.js'))])).then(async([h,p])=>{while(rush())await nap(50);const b=await h.unpack(p.default);b.mod=h;d.body=b;const menu=g.mode==='menu';if(menu||g.ph==='serve'&&g.n<g.at)swapIn();else late=true;if(d.face)return;delete pics[d.id];if(!menu)return;if(M.d.includes(d))card();if($('pGrid').children.length&&!$('pick').hidden)pickOpen(PK.tab).catch(()=>{})}).catch(e=>{d.body=undefined;console.warn(e)})}
 const {LEVELS,CHARS}=await import(src('roster.js'));
 const M={lv:0,d:[],st:null},timers=[],zones=new Set();let RL={};
 /* เรียกกติกาของด่าน ถ้าด่านพังเกมต้องเล่นต่อได้ */
@@ -787,7 +787,7 @@ const unb64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const b
 const box={open(){return this.db||(this.db=new Promise((ok,no)=>{const q=indexedDB.open('maidet',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},async run(m,f){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('f',m),q=f(t.objectStore('f'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})},
   async get(k){try{const v=await Promise.race([this.run('readonly',s=>s.get(k)),nap(1500)]);return v instanceof Uint8Array&&v.length>1e6?v:null}catch{return null}},put(k,v){try{this.run('readwrite',s=>s.put(v,k)).catch(()=>{})}catch{}}};
 /* ชุดกล้องโหลดเบื้องหลังได้เฉพาะตอนที่ไม่มีใครรอเน็ตอยู่ พอคนกดเล่นด้วยกล้อง (urgent) ค่อยโหลดเต็มที่ */
-let urgent=false;const hush=k=>k==='full'?NT.on||busyN>0:!urgent&&(busyN>0||g.mode!=='menu');
+let urgent=false;const hush=k=>k==='full'?NT.on||busyN>0:!urgent&&(busyN>0||g.mode!=='menu'||rush());
 async function pull(k,u){while(hush(k))await nap(200);const q=await fetch(u);if(!q.ok)throw new Error(q.status+' '+u);got[k]=0;const a=[],rd=q.body?.getReader();if(!rd)a.push(await q.arrayBuffer());else for(;;){while(hush(k))await nap(200);const x=await rd.read();if(x.done)break;a.push(x.value);got[k]+=x.value.length}return new Blob(a)}
 const raw=async b=>new Uint8Array(await b.arrayBuffer());
 /* โหลดแต่ละไฟล์ครั้งเดียว ใช้ไฟล์ของเกมก่อน ไม่มีจึงไปเอาจากอินเทอร์เน็ต */
@@ -1134,9 +1134,11 @@ function pace(dt){if(g.mode==='menu'||g.paused||g.ph==='over'||dt>.3||!$('setup'
   const gpu=g.mode==='cam'&&cam.lm?.dev==='GPU';if(gpu&&(Q.i>=1||Q.miss)){Q.act='pose';relax()}else if(Q.i<3){Q.act='px';Q.i++;fit();store('q',Q.i+','+Date.now())}else return;Q.was=bad;Q.skip=30}
 /* การ์ดจอต้องแปลงโค้ดแสงสีก่อนวาดครั้งแรก กินเวลาหลายวินาทีในบางเครื่อง สั่งให้ทำเบื้องหลังแล้วค่อยวาดเมื่อเสร็จ (glOK) ปุ่มกับการต่อห้องจะได้ไม่ค้างตาม
    พอเสร็จก็วาดทุกอย่างของด่านหนึ่งครั้งในช่องเล็ก ๆ จะได้ไม่สะดุดตอนเอฟเฟกต์โผล่ครั้งแรก */
+/* มาจากลิงก์ห้อง: 4 วินาทีแรกให้การจับคู่ไปก่อน ของหนัก (ตัวละคร ภาพ ชุดกล้อง) รอจนต่อกันติด */
+const rush=()=>!!LINK&&performance.now()<4000&&!NT.N?.ch?.cs?.size;
 var glOK=false,glRun=0;renderer.debug.checkShaderErrors=false;
 let warmed='';function warm(){const k=M.st.id+(g.four&&M.q||M.d).map(d=>d.id).join();if(k===warmed)return;warmed=k;const run=++glRun,t0=performance.now(),L=()=>renderer.info?.programs||[],wait=()=>L().some(p=>{try{return!p.isReady()}catch{return false}});glOK=false;try{renderer.compile(scene,camera)}catch(e){console.warn(e)}
-  const done=()=>{if(run!==glRun)return;if(wait()&&performance.now()-t0<9000){setTimeout(done,16);return}glOK=true;warmDraw();if(g.mode==='menu'&&!NT.on)card()};if(wait())setTimeout(done,16);else done()}
+  const done=()=>{if(run!==glRun)return;if(rush()||wait()&&performance.now()-t0<9000){setTimeout(done,16);return}glOK=true;warmDraw();if(g.mode==='menu'&&!NT.on)card()};if(rush()||wait())setTimeout(done,16);else done()}
 function warmDraw(){const hid=[],cul=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){cul.push(o);o.frustumCulled=false}});renderer.setScissorTest(false);renderer.setViewport(0,0,16,16);renderer.shadowMap.needsUpdate=true;try{renderer.render(scene,camera)}catch(e){console.warn(e)}for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true}
 function lookCam(dt,i,p=i){if(g.mode==='menu'){mt+=dt*(calm?0:1);const tall=vw<vh,a=tall?.5+Math.sin(mt*.13)*.2:.8+Math.sin(mt*.13)*.34,r=(tall?7.4:5)*(g.four?1.18:1);camera.position.set(Math.sin(a)*r,tall?2.5:1.75,Math.cos(a)*r);camera.lookAt(0,tall?.75:.95,0);return}
   const m=men[i],k=quad()?p:i,cx=cxs[k]=lerp(cxs[k],quad()?crew[p].x*.34:g.four?(m.x+mate(m).x)*.1:m.x*.2,1-Math.exp(-dt*4)),s=g.paused?0:(g.shake||0)*.022,w=performance.now()/1000;g.zm=lerp(g.zm??1,g.mp>=0&&!calm?.93:1,1-Math.exp(-dt*3));camera.position.set(cx+Math.sin(w*71)*s*.6,base.p.y*lerp(1,g.zm,.7)+Math.sin(w*88+1)*s,m.s*base.p.z*g.zm);camera.lookAt(cx*.5,base.l.y,m.s*base.l.z)}

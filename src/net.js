@@ -51,7 +51,8 @@ export class Net{
     if(this.ch!==this.lob&&this.peers(this.lob).some(p=>{const a=card(p);return a&&a.r===this.code&&a.u!==this.u&&!a.x&&(this.h?!a.h&&!this.full:a.h&&(!this.boss||a.u===this.boss))})){const o=this.ch;this.ch=this.lob;this.me({});try{o.leave?.()}catch{}}
     const all=new Map(),gone=new Set();for(const p of this.peers(this.ch)){const a=card(p);if(!a||a.r!==this.code||a.u===this.u)continue;if(a.x)gone.add(a.u);else all.set(a.u,{p,a})}
     if(this.h){let ch=false;const L=[...this.l];
-      L.forEach((u,i)=>{if(!u||u===this.u)return;const x=all.get(u);if(gone.has(u)||x&&x.a.w&&x.a.w!==this.u||!x&&this.dead(this.P.get(u),now)){L[i]='';ch=true;this.note='เพื่อนออกจากห้องแล้ว'}});
+      const nu=!!this.lob.p2p&&!L.includes('')&&[...all].some(([u,x])=>!x.a.h&&(!x.a.w||x.a.w===this.u)&&!L.includes(u));
+      L.forEach((u,i)=>{if(!u||u===this.u)return;const x=all.get(u);if(gone.has(u)||x&&x.a.w&&x.a.w!==this.u||!x&&(nu||this.dead(this.P.get(u),now))){L[i]='';ch=true;this.note='เพื่อนออกจากห้องแล้ว'}});
       for(const [u,x] of all)if(!x.a.h&&(!x.a.w||x.a.w===this.u)&&!L.includes(u)){const i=L.indexOf('');if(i<0)break;L[i]=u;ch=true;this.note=''}
       if(ch){this.l=L;this.me({});this.list()}this.st=this.count>1?'room':'wait'}
     else{let H=this.boss?all.get(this.boss):[...all.values()].find(x=>x.a.h);const bye=this.size===2?'เพื่อนออกจากห้องแล้ว':'เจ้าของห้องออกแล้ว ห้องนี้ปิดแล้ว';

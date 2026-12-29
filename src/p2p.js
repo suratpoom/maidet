@@ -31,7 +31,7 @@ export class Room{
   watch(){if(this.gone)return;for(const c of this.cs.values())this.tx(c,{i:this.id,s:{}});if(document.hidden)return;const t=now();for(const c of[...this.cs.values()])if(t-c.seen>7000)this.drop(c)}
   redial(ms){clearTimeout(this.rt);this.rt=setTimeout(()=>{this.dialing=null;this.dial()},ms)}
   dial(){if(this.gone||this.host||this.cs.size||this.dialing)return;if(this.peer.disconnected){this.back(0);this.redial(900);return}this.tries++;let c;try{c=this.peer.connect(PRE+this.code,{reliable:true,serialization:'json'})}catch{this.redial(900);return}if(!c){this.redial(900);return}this.dialing=c;this.wire(c);clearTimeout(this.rt);this.rt=setTimeout(()=>{if(this.dialing===c&&!c.open){this.dialing=null;try{c.close()}catch{}this.dial()}},5500)}
-  wire(c){c.on('open',()=>{if(this.gone){c.close();return}mark('link');clearTimeout(this.rt);this.dialing=null;c.seen=now();this.cs.set(c.peer,c);this.tx(c,{i:this.id,s:this.s,f:1});if(this.host)for(const [i,s] of this.ot)if(i!==c.peer)this.tx(c,{i,s,f:1});
+  wire(c){c.on('open',()=>{if(this.gone){c.close();return}mark('link');clearTimeout(this.rt);this.dialing=null;c.seen=now();/* คนใหม่มา สายเก่าที่เงียบไปแล้วคือหน้าเดิมของคนที่รีโหลด */for(const o of[...this.cs.values()])if(this.host&&o!==c&&now()-o.seen>1300)this.drop(o);this.cs.set(c.peer,c);this.tx(c,{i:this.id,s:this.s,f:1});if(this.host)for(const [i,s] of this.ot)if(i!==c.peer)this.tx(c,{i,s,f:1});
       const pc=c.peerConnection;pc?.addEventListener?.('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')this.drop(c)})});
     c.on('data',d=>{c.seen=now();this.rx(c,d)});c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c))}
   tx(c,m){try{if(c.open)c.send(m)}catch{}}
